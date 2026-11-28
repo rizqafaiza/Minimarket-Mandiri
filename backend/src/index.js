@@ -1,27 +1,32 @@
 import express from "express";
 import dotenv from "dotenv";
-import pool from "./db.js";
 import cors from "cors";
+import authRoutes from "./routes/auth.js";
 import stockRoutes from "./routes/stockRoutes.js";
+import bookingRoutes, { jalankanKedaluwarsa } from "./routes/bookingRoutes.js";
 
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000
+const PORT = process.env.PORT || 5000;
 
 app.use(
-    cors({
-        origin: process.env.CLIENT_URL,
-        methods: ["GET","POST","PUT","DELETE"],
-    }),
+  cors({
+    origin: process.env.CLIENT_URL,
+    methods: ["GET", "POST", "PUT", "DELETE"],
+  }),
 );
 
 app.use(express.json());
 
+app.use("/api", authRoutes);
 app.use("/api", stockRoutes);
+app.use("/api", bookingRoutes);
 
 app.listen(PORT, () =>
   console.log(
     new Date().toLocaleTimeString() + `: Server is running on port ${PORT}...`,
   ),
 );
+
+setInterval(jalankanKedaluwarsa, 60 * 1000);

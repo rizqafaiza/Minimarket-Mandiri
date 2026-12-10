@@ -1,8 +1,10 @@
-import {useState} from 'react'
+import {useState} from 'react';
+import { useNavigate } from 'react-router-dom';
 
 export default function LogInForm (){
     const [isRegister, setisRegister] = useState(false);
-    const [error, setError] = useState("")
+    const [error, setError] = useState("");
+    const navigate = useNavigate();
 
     const [form, setForm] = useState({
         nama:"",
@@ -16,19 +18,64 @@ export default function LogInForm (){
         setForm({...form, [name]:value})
     }
 
-    function handleSubmit(e){
+    async function handleSubmit(e){
         e.preventDefault();
 
         if(isRegister){
+            const {nama, email, password} = form;
             if(form.password !== form.konfirpassword){
                 setError("password dan konfirmasi password tidak cocok");
                 return;
             }
+
+            try{
+                const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/register`,{
+                    method: 'POST',
+                    headers: {"Content-Type" : "application/json"},
+                    body: JSON.stringify({nama, email, password})
+                });
+
+                const data = await response.json();
+
+                if(!response.ok){
+                    setError(data.message);
+                    throw new Error(data.message || 'registrasi gagal');
+                }
+
+                alert('Registrasi Berhasil! Silakan Masuk Menggunakan Akun Anda');
+            } catch(err) {
+                setError(err.message);
+                return;
+            }
         } else {
             const {email, password} = form;
+            try{
+                const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/login`,{
+                    method:"POST",
+                    headers:{"Content-Type" : "application/json"},
+                    body: JSON.stringify({email, password})
+                });
+
+                const data = await response.json();
+
+                if(!response.ok){
+                    setError(data.message);
+                    throw new Error(data.message || "login gagal");
+                };
+
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', data.user);
+
+                alert('Selamat Datang');
+                navigate(data.user.role === 'admin' ? '/admin' : '/');
+            } catch(err) {
+                setError(err.message);
+                return;
+            }
         }
 
         setError("");
+
     }
 
     function toggleMode(){

@@ -1,6 +1,6 @@
 import express from "express";
-import pool from "./db.js";
-import { requireLogin, requireAdmin } from "./auth.js";
+import pool from "../db.js";
+import { requireLogin, requireAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
 

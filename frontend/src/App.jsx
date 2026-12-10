@@ -9,7 +9,7 @@ function App() {
     <>
       <BrowserRouter>
         <Routes>
-          <Route path='/' element={<LogInForm />}></Route>
+          <Route path='/auth' element={<LogInForm />}></Route>
         </Routes>
       </BrowserRouter>
     </>

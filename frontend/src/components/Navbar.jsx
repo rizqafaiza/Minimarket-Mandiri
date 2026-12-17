@@ -23,7 +23,8 @@ export default function Navbar() {
 
     const menuAdmin = [
         { to: "/admin/produk", label: "Kelola Produk" },
-        { to: "/admin/booking", label: "Admin Booking" }
+        { to: "/admin/booking", label: "Admin Booking" },
+        { to: "/login", label: "Login" }
     ];
 
     const menuKlien = [

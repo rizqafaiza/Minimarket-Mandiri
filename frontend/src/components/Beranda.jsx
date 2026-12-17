@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 // TODO: sesuaikan dengan data toko yang asli
 const NAMA_TOKO = 'Minimarket Mandiri';
 const JAM_BUKA = '07.00 - 21.00 setiap hari';
-const ALAMAT = 'ISI ALAMAT TOKO DI SINI';
+const ALAMAT = 'jl eka rasmi, gg eka rosa no 72N';
 
 const hijau = '#1f7a4d';
 const hijauMuda = '#d2fad2';
@@ -19,7 +19,7 @@ const gaya = {
     padding: '48px 24px',
     borderRadius: 16,
     textAlign: 'center',
-    color: '#fff',
+    color: '#fef2ec',
     background: `linear-gradient(135deg, ${hijau}, ${hijauMuda})`,
   },
   judul: { margin: '0 0 12px', fontSize: 'clamp(1.6rem, 5vw, 2.4rem)' },

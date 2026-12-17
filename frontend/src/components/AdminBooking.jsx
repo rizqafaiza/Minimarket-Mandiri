@@ -6,7 +6,7 @@ export default function AdminBookings({ token }) {
   const [loading, setLoading] = useState(true);
 
   const muatData = useCallback(() => {
-    fetch("http://localhost:5000/api/booking", {
+    fetch("http://localhost:3000/api/booking", {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => res.json())

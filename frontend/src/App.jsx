@@ -9,6 +9,8 @@ import TransactionHistory from './components/TransactionHistory';
 import ProductCatalog from './components/ProductCatalog';
 import ProductDetail from './components/ProductDetail';
 import AdminProductManager from './components/AdminProductManager';
+import Chatbot from './components/Chatbot';
+
 
 export default function App() {
   const token = localStorage.getItem('token');
@@ -25,11 +27,13 @@ export default function App() {
         <Link to="/admin/booking">Admin Booking</Link>
         <Link to="/pembelian">Pembelian</Link>
         <Link to="/riwayat">Riwayat</Link>
+        <Link to="/chatbot">Chatbot</Link>
       </nav>
 
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LogInForm />} />
+
         <Route path="/produk" element={<ProductCatalog />} />
         <Route path="/produk/:id" element={<ProductDetail />} />
         <Route path="/admin/produk" element={<AdminProductManager />} />
@@ -38,6 +42,8 @@ export default function App() {
         <Route path="/admin/booking" element={<AdminBooking token={token} />} />
         <Route path="/pembelian" element={<PurchaseForm token={token} />} />
         <Route path="/riwayat" element={<TransactionHistory token={token} />} />
+        <Route path="/chatbot" element={<Chatbot />} />
+
       </Routes>
     </div>
   );

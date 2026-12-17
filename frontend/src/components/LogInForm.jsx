@@ -64,7 +64,7 @@ export default function LogInForm (){
                 };
 
                 localStorage.setItem('token', data.token);
-                localStorage.setItem('user', data.user);
+                localStorage.setItem('user', JSON.stringify(data.user));
 
                 alert('Selamat Datang');
                 navigate(data.user.role === 'admin' ? '/admin' : '/');

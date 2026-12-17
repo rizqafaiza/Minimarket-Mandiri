@@ -1,15 +1,33 @@
 import React, { useEffect, useState } from "react";
 
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
 export default function BookingForm({ token, onSuccess }) {
   const [products, setProducts] = useState([]);
+  const [loadingProduk, setLoadingProduk] = useState(true);
+  const [errorProduk, setErrorProduk] = useState("");
   const [items, setItems] = useState([{ produk_id: "", jumlah: 1 }]);
   const [catatan, setCatatan] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const muatProduk = () => {
+    setLoadingProduk(true);
+    setErrorProduk("");
+    fetch(`${API_URL}/api/produk`)
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || `Status ${res.status}`);
+        setProducts(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        setProducts([]);
+        setErrorProduk(err.message);
+      })
+      .finally(() => setLoadingProduk(false));
+  };
+
   useEffect(() => {
-    fetch("http://localhost:5000/api/produk")
-      .then((res) => res.json())
-      .then((data) => setProducts(Array.isArray(data) ? data : []));
+    muatProduk();
   }, []);
 
   const ubahItem = (index, field, value) => {
@@ -24,7 +42,7 @@ export default function BookingForm({ token, onSuccess }) {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/api/booking", {
+      const res = await fetch(`${API_URL}/api/booking`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -41,6 +59,7 @@ export default function BookingForm({ token, onSuccess }) {
       alert(`Booking berhasil!\nKode Anda: ${data.booking.kode}`);
       setItems([{ produk_id: "", jumlah: 1 }]);
       setCatatan("");
+      muatProduk();
       if (onSuccess) onSuccess();
     } catch (err) {
       alert(err.message);
@@ -49,9 +68,24 @@ export default function BookingForm({ token, onSuccess }) {
     }
   };
 
+  const placeholderProduk = loadingProduk
+    ? "Memuat produk..."
+    : errorProduk
+      ? "Gagal memuat produk"
+      : products.length === 0
+        ? "Belum ada produk"
+        : "-- Pilih Produk --";
+
   return (
-    <form onSubmit={handleSubmit} style={{ maxWidth: "480px", padding: "16px", border: "1px solid #e5e7eb", borderRadius: "10px", background: "#fff" }}>
+    <form onSubmit={handleSubmit} style={{ maxWidth: "480px", margin: "20px auto", padding: "16px", border: "1px solid #e5e7eb", borderRadius: "10px", background: "#fff" }}>
       <h3 style={{ marginTop: 0 }}>Booking Barang</h3>
+
+      {errorProduk && (
+        <div style={{ marginBottom: "12px", padding: "8px", borderRadius: "6px", background: "#fee2e2", color: "#b91c1c", fontSize: "13px" }}>
+          {errorProduk}. Pastikan backend sudah jalan di {API_URL}.
+          <button type="button" onClick={muatProduk} style={{ marginLeft: "8px" }}>Coba lagi</button>
+        </div>
+      )}
 
       {items.map((it, index) => (
         <div key={index} style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
@@ -61,7 +95,7 @@ export default function BookingForm({ token, onSuccess }) {
             style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid #ccc" }}
             required
           >
-            <option value="">-- Pilih Produk --</option>
+            <option value="">{placeholderProduk}</option>
             {products.map((p) => (
               <option key={p.id} value={p.id} disabled={p.stok <= 0}>
                 {p.nama} - Rp {Number(p.harga).toLocaleString("id-ID")} (Stok: {p.stok})
@@ -101,8 +135,8 @@ export default function BookingForm({ token, onSuccess }) {
 
       <button
         type="submit"
-        disabled={loading}
-        style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "none", background: "#2563eb", color: "#fff", fontWeight: "600", cursor: "pointer" }}
+        disabled={loading || loadingProduk || products.length === 0}
+        style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "none", background: "#3f6b3a", color: "#fff", fontWeight: "600", cursor: "pointer" }}
       >
         {loading ? "Memproses..." : "Booking Sekarang"}
       </button>

@@ -8,7 +8,10 @@ const ai = new GoogleGenAI({
 export async function TanyaGemini({instruksi,prompt,riwayat}){
     const hasil = await ai.models.generateContent({
         model: 'gemini-3.5-flash-lite',
-        contents: prompt,
+        contents: [
+            ...riwayat.map((r) => ({ role: r.role, parts: [{ text: r.text }] })),
+            { role: 'user', parts: [{ text: prompt }] },
+        ],
         config: {
             systemInstruction: instruksi
         }

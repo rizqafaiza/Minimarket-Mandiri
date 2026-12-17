@@ -20,8 +20,8 @@ app.use(
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
-app.use("/api/stok", stockRoutes);
-app.use("/api/booking", bookingRoutes);
+app.use("/api", stockRoutes);
+app.use("/api", bookingRoutes);
 
 app.listen(PORT, () =>
   console.log(

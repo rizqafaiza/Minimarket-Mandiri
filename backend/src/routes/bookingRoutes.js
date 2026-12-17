@@ -57,7 +57,6 @@ export async function jalankanKedaluwarsa() {
   }
 }
 
-// Endpoint: GET /api/booking/produk
 router.get("/produk", async (req, res) => {
   try {
     const hasil = await pool.query(
@@ -73,8 +72,7 @@ router.get("/produk", async (req, res) => {
   }
 });
 
-// Endpoint: POST /api/booking
-router.post("/", requireLogin, async (req, res) => {
+router.post("/booking", requireLogin, async (req, res) => {
   const { items, catatan } = req.body;
 
   if (!Array.isArray(items) || items.length === 0) {
@@ -142,8 +140,7 @@ router.post("/", requireLogin, async (req, res) => {
   }
 });
 
-// Endpoint: GET /api/booking/saya
-router.get("/saya", requireLogin, async (req, res) => {
+router.get("/booking/saya", requireLogin, async (req, res) => {
   try {
     const hasil = await pool.query(
       `SELECT b.id, b.kode, b.status, b.batas_ambil, b.created_at, b.diambil_at,
@@ -165,8 +162,7 @@ router.get("/saya", requireLogin, async (req, res) => {
   }
 });
 
-// Endpoint: PUT /api/booking/:id/batal
-router.put("/:id/batal", requireLogin, async (req, res) => {
+router.put("/booking/:id/batal", requireLogin, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -198,8 +194,7 @@ router.put("/:id/batal", requireLogin, async (req, res) => {
   }
 });
 
-// Endpoint: GET /api/booking
-router.get("/", requireAdmin, async (req, res) => {
+router.get("/booking", requireAdmin, async (req, res) => {
   try {
     const hasil = await pool.query(
       `SELECT b.id, b.kode, b.status, b.batas_ambil, b.created_at, u.nama AS nama_pembeli,
@@ -220,8 +215,7 @@ router.get("/", requireAdmin, async (req, res) => {
   }
 });
 
-// Endpoint: PUT /api/booking/:id/ambil
-router.put("/:id/ambil", requireAdmin, async (req, res) => {
+router.put("/booking/:id/ambil", requireAdmin, async (req, res) => {
   const kodeInput = String(req.body.kode || "").trim().toUpperCase();
   const client = await pool.connect();
   try {

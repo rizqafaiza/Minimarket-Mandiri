@@ -7,6 +7,8 @@ import PurchaseForm from './components/PurchaseForm';
 import TransactionHistory from './components/TransactionHistory';
 
 export default function App() {
+  const token = localStorage.getItem('token');
+
   return (
     <div>
       {/* Navigasi sementara buat ngetes pindah halaman */}
@@ -22,11 +24,11 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LogInForm />} />
-        <Route path="/booking" element={<BookingForm />} />
-        <Route path="/booking-saya" element={<MyBooking />} />
-        <Route path="/admin/booking" element={<AdminBooking />} />
-        <Route path="/pembelian" element={<PurchaseForm />} />
-        <Route path="/riwayat" element={<TransactionHistory />} />
+        <Route path="/booking" element={<BookingForm token={token} />} />
+        <Route path="/booking-saya" element={<MyBooking token={token} />} />
+        <Route path="/admin/booking" element={<AdminBooking token={token} />} />
+        <Route path="/pembelian" element={<PurchaseForm token={token} />} />
+        <Route path="/riwayat" element={<TransactionHistory token={token} />} />
       </Routes>
     </div>
   );

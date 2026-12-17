@@ -4,6 +4,7 @@ import cors from "cors";
 import authRoutes from "./routes/auth.js";
 import stockRoutes from "./routes/stockRoutes.js";
 import bookingRoutes, { jalankanKedaluwarsa } from "./routes/bookingRoutes.js";
+import chatbotRoutes from "./routes/chatbot.js"
 
 dotenv.config();
 
@@ -20,8 +21,9 @@ app.use(
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
-app.use("/api", stockRoutes);
-app.use("/api", bookingRoutes);
+app.use("/api/stok", stockRoutes);
+app.use("/api/booking", bookingRoutes);
+app.use("/api/chatbot", chatbotRoutes);
 
 app.listen(PORT, () =>
   console.log(

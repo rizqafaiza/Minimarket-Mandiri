@@ -1,6 +1,7 @@
 import {BrowserRouter, Routes, Route} from 'react-router-dom'
 import LogInForm from './components/LogInForm'
-import './App.css'
+import Chatbot from './components/Chatbot'
+
 
 function App() {
   
@@ -10,6 +11,7 @@ function App() {
       <BrowserRouter>
         <Routes>
           <Route path='/auth' element={<LogInForm />}></Route>
+          <Route path='/chatbot' element={<Chatbot />}></Route>
         </Routes>
       </BrowserRouter>
     </>

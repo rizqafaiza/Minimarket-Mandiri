@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 export default function BookingForm({ token, onSuccess }) {
   const [products, setProducts] = useState([]);
@@ -42,17 +42,24 @@ export default function BookingForm({ token, onSuccess }) {
     e.preventDefault();
     setLoading(true);
     try {
+      const authToken = token || localStorage.getItem("token");
       const res = await fetch(`${API_URL}/api/booking`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          ...(authToken && { Authorization: `Bearer ${authToken}` }),
         },
         body: JSON.stringify({
           items: items.map((it) => ({ produk_id: Number(it.produk_id), jumlah: Number(it.jumlah) })),
           catatan,
         }),
       });
+
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        throw new Error(`Endpoint ${API_URL}/api/booking mengembalikan HTML (${res.status}). Cek route booking di backend!`);
+      }
+
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Booking gagal");
 

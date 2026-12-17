@@ -72,7 +72,7 @@ router.get("/produk", async (req, res) => {
   }
 });
 
-router.post("/booking", requireLogin, async (req, res) => {
+router.post("/", requireLogin, async (req, res) => {
   const { items, catatan } = req.body;
 
   if (!Array.isArray(items) || items.length === 0) {
@@ -140,13 +140,19 @@ router.post("/booking", requireLogin, async (req, res) => {
   }
 });
 
-router.get("/booking/saya", requireLogin, async (req, res) => {
+router.get("/saya", requireLogin, async (req, res) => {
   try {
     const hasil = await pool.query(
       `SELECT b.id, b.kode, b.status, b.batas_ambil, b.created_at, b.diambil_at,
               COALESCE(
-                json_agg(json_build_object('nama', p.nama, 'jumlah', bi.jumlah, 'harga_satuan', bi.harga_satuan))
-                FILTER (WHERE bi.id IS NOT NULL), '[]'
+                json_agg(
+                  json_build_object(
+                    'produk_id', bi.produk_id,
+                    'nama', p.nama,
+                    'jumlah', bi.jumlah,
+                    'harga_satuan', bi.harga_satuan
+                  )
+                ) FILTER (WHERE bi.id IS NOT NULL), '[]'
               ) AS items
        FROM booking b
        LEFT JOIN booking_item bi ON bi.booking_id = b.id
@@ -162,7 +168,7 @@ router.get("/booking/saya", requireLogin, async (req, res) => {
   }
 });
 
-router.put("/booking/:id/batal", requireLogin, async (req, res) => {
+router.put("/:id/batal", requireLogin, async (req, res) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -194,13 +200,19 @@ router.put("/booking/:id/batal", requireLogin, async (req, res) => {
   }
 });
 
-router.get("/booking", requireAdmin, async (req, res) => {
+router.get("/", requireAdmin, async (req, res) => {
   try {
     const hasil = await pool.query(
       `SELECT b.id, b.kode, b.status, b.batas_ambil, b.created_at, u.nama AS nama_pembeli,
               COALESCE(
-                json_agg(json_build_object('nama', p.nama, 'jumlah', bi.jumlah, 'harga_satuan', bi.harga_satuan))
-                FILTER (WHERE bi.id IS NOT NULL), '[]'
+                json_agg(
+                  json_build_object(
+                    'produk_id', bi.produk_id,
+                    'nama', p.nama,
+                    'jumlah', bi.jumlah,
+                    'harga_satuan', bi.harga_satuan
+                  )
+                ) FILTER (WHERE bi.id IS NOT NULL), '[]'
               ) AS items
        FROM booking b
        JOIN users u ON u.id = b.user_id
@@ -215,7 +227,7 @@ router.get("/booking", requireAdmin, async (req, res) => {
   }
 });
 
-router.put("/booking/:id/ambil", requireAdmin, async (req, res) => {
+router.put("/:id/ambil", requireAdmin, async (req, res) => {
   const kodeInput = String(req.body.kode || "").trim().toUpperCase();
   const client = await pool.connect();
   try {

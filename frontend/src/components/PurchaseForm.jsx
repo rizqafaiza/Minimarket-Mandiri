@@ -1,9 +1,38 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
-export default function PurchaseForm({ products = [], token, onPurchaseSuccess }) {
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+
+export default function PurchaseForm({ products: initialProducts = [], token, onPurchaseSuccess }) {
+  const [products, setProducts] = useState(initialProducts);
   const [selectedProductId, setSelectedProductId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [loading, setLoading] = useState(false);
+
+  const authToken = token || localStorage.getItem("token");
+
+  const fetchProducts = async () => {
+    try {
+     const res = await fetch(`${API_URL}/api/stok/produk`);
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        setProducts(data);
+      } else if (Array.isArray(data.data)) {
+        setProducts(data.data);
+      } else if (Array.isArray(data.produk)) {
+        setProducts(data.produk);
+      }
+    } catch (err) {
+      console.error("Gagal mengambil daftar produk:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (initialProducts.length > 0) {
+      setProducts(initialProducts);
+    } else {
+      fetchProducts();
+    }
+  }, [initialProducts]);
 
   const handleCheckout = async (e) => {
     e.preventDefault();
@@ -11,22 +40,25 @@ export default function PurchaseForm({ products = [], token, onPurchaseSuccess }
 
     setLoading(true);
     try {
-      const res = await fetch("http://localhost:5000/api/purchases", {
+      const res = await fetch(`${API_URL}/api/stok/purchases`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
+          ...(authToken && { Authorization: `Bearer ${authToken}` }),
         },
         body: JSON.stringify({
-          items: [{ product_id: Number(selectedProductId), quantity: Number(quantity) }],
+          items: [{ produk_id: Number(selectedProductId), product_id: Number(selectedProductId), jumlah: Number(quantity), quantity: Number(quantity) }],
         }),
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Pembelian gagal");
+      if (!res.ok) throw new Error(data.message || data.error || "Pembelian gagal");
 
-      alert(`Pembelian berhasil! Total: Rp ${Number(data.total_price).toLocaleString("id-ID")}`);
+      const total = data.total ?? data.total_price ?? 0;
+      alert(`Pembelian berhasil! Total: Rp ${Number(total).toLocaleString("id-ID")}`);
       setQuantity(1);
+      setSelectedProductId("");
+      fetchProducts();
       if (onPurchaseSuccess) onPurchaseSuccess();
     } catch (err) {
       alert(err.message);
@@ -48,11 +80,16 @@ export default function PurchaseForm({ products = [], token, onPurchaseSuccess }
           required
         >
           <option value="">-- Pilih Produk --</option>
-          {products.map((p) => (
-            <option key={p.id} value={p.id} disabled={p.stock <= 0}>
-              {p.name} - Rp {Number(p.price).toLocaleString("id-ID")} (Stok: {p.stock})
-            </option>
-          ))}
+          {products.map((p) => {
+            const nama = p.nama ?? p.name;
+            const harga = p.harga ?? p.price ?? 0;
+            const stok = p.stok ?? p.stock ?? 0;
+            return (
+              <option key={p.id} value={p.id} disabled={stok <= 0}>
+                {nama} - Rp {Number(harga).toLocaleString("id-ID")} (Stok: {stok})
+              </option>
+            );
+          })}
         </select>
       </div>
 

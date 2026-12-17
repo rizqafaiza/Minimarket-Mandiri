@@ -4,6 +4,18 @@ import { requireLogin, requireAdmin } from "../middleware/auth.js";
 
 const router = express.Router();
 
+router.get("/produk", async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT id, nama, harga, stok, satuan, deskripsi, kategori_id, gambar_url FROM produk WHERE aktif = TRUE ORDER BY id ASC"
+    );
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ message: "Gagal mengambil daftar produk", error: error.message });
+  }
+});
+
+
 router.put("/products/:id/stock", requireAdmin, async (req, res) => {
   const { id } = req.params;
   const { stock } = req.body;
@@ -12,28 +24,45 @@ router.put("/products/:id/stock", requireAdmin, async (req, res) => {
     return res.status(400).json({ message: "Jumlah stok tidak valid" });
   }
 
+  const client = await pool.connect();
   try {
-    const result = await pool.query(
-      "UPDATE products SET stock = $1 WHERE id = $2 RETURNING *",
-      [Number(stock), id]
-    );
+    await client.query("BEGIN");
 
-    if (result.rows.length === 0) {
+    const oldRes = await client.query("SELECT stok FROM produk WHERE id = $1 FOR UPDATE", [id]);
+    if (oldRes.rows.length === 0) {
+      await client.query("ROLLBACK");
       return res.status(404).json({ message: "Produk tidak ditemukan" });
     }
 
+    const oldStock = Number(oldRes.rows[0].stok);
+    const newStock = Number(stock);
+
+    const result = await client.query(
+      "UPDATE produk SET stok = $1, updated_at = NOW() WHERE id = $2 RETURNING *",
+      [newStock, id]
+    );
+
+    await client.query(
+      "INSERT INTO riwayat_stok (produk_id, user_id, perubahan, stok_akhir, alasan, keterangan) VALUES ($1, $2, $3, $4, $5, $6)",
+      [id, req.user.id, newStock - oldStock, newStock, "koreksi", "Update stok manual"]
+    );
+
+    await client.query("COMMIT");
     res.json({
       message: "Stok berhasil diperbarui",
       product: result.rows[0],
     });
   } catch (error) {
+    await client.query("ROLLBACK");
     res.status(500).json({ message: "Gagal memperbarui stok", error: error.message });
+  } finally {
+    client.release();
   }
 });
 
 router.post("/purchases", requireLogin, async (req, res) => {
   const userId = req.user.id;
-  const { items } = req.body; // Format: [{ product_id: 1, quantity: 2 }]
+  const { items } = req.body; // Format: [{ product_id: 1, quantity: 2 }] atau [{ produk_id: 1, jumlah: 2 }]
 
   if (!items || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ message: "Daftar barang pembelian kosong" });
@@ -48,44 +77,53 @@ router.post("/purchases", requireLogin, async (req, res) => {
     const processedItems = [];
 
     for (const item of items) {
+      const produkId = item.produk_id ?? item.product_id;
+      const jumlah = Number(item.jumlah ?? item.quantity);
+
       const prodRes = await client.query(
-        "SELECT id, name, price, stock FROM products WHERE id = $1 FOR UPDATE",
-        [item.product_id]
+        "SELECT id, nama, harga, stok FROM produk WHERE id = $1 FOR UPDATE",
+        [produkId]
       );
 
       if (prodRes.rows.length === 0) {
-        throw new Error(`Produk dengan ID ${item.product_id} tidak ditemukan`);
+        throw new Error(`Produk dengan ID ${produkId} tidak ditemukan`);
       }
 
       const product = prodRes.rows[0];
 
-      if (product.stock < item.quantity) {
-        throw new Error(`Stok untuk "${product.name}" tidak mencukupi (tersisa: ${product.stock})`);
+      if (product.stok < jumlah) {
+        throw new Error(`Stok untuk "${product.nama}" tidak mencukupi (tersisa: ${product.stok})`);
       }
 
-      totalPrice += Number(product.price) * Number(item.quantity);
+      totalPrice += Number(product.harga) * jumlah;
       processedItems.push({
-        product_id: product.id,
-        quantity: Number(item.quantity),
-        price: Number(product.price),
+        produk_id: product.id,
+        jumlah,
+        harga_satuan: Number(product.harga),
+        stok_akhir: product.stok - jumlah,
       });
     }
 
     const transRes = await client.query(
-      "INSERT INTO transactions (user_id, total_price, status) VALUES ($1, $2, $3) RETURNING id, created_at",
-      [userId, totalPrice, "COMPLETED"]
+      "INSERT INTO pembelian (admin_id, total) VALUES ($1, $2) RETURNING id, created_at",
+      [userId, totalPrice]
     );
     const transaction = transRes.rows[0];
 
     for (const item of processedItems) {
       await client.query(
-        "UPDATE products SET stock = stock - $1 WHERE id = $2",
-        [item.quantity, item.product_id]
+        "UPDATE produk SET stok = stok - $1, updated_at = NOW() WHERE id = $2",
+        [item.jumlah, item.produk_id]
       );
 
       await client.query(
-        "INSERT INTO transaction_items (transaction_id, product_id, quantity, price) VALUES ($1, $2, $3, $4)",
-        [transaction.id, item.product_id, item.quantity, item.price]
+        "INSERT INTO pembelian_item (pembelian_id, produk_id, jumlah, harga_satuan) VALUES ($1, $2, $3, $4)",
+        [transaction.id, item.produk_id, item.jumlah, item.harga_satuan]
+      );
+
+      await client.query(
+        "INSERT INTO riwayat_stok (produk_id, user_id, perubahan, stok_akhir, alasan, keterangan) VALUES ($1, $2, $3, $4, $5, $6)",
+        [item.produk_id, userId, -item.jumlah, item.stok_akhir, "pembelian", `Pembelian #${transaction.id}`]
       );
     }
 
@@ -95,6 +133,7 @@ router.post("/purchases", requireLogin, async (req, res) => {
       message: "Pembelian berhasil dicatat dan stok telah dikurangi",
       transaction_id: transaction.id,
       total_price: totalPrice,
+      total: totalPrice,
       created_at: transaction.created_at,
     });
   } catch (error) {
@@ -112,31 +151,30 @@ router.get("/purchases/history", requireLogin, async (req, res) => {
     let query = `
       SELECT 
         t.id AS transaction_id,
-        t.total_price,
-        t.status,
+        t.total AS total_price,
         t.created_at,
-        u.username AS buyer_name,
+        u.nama AS buyer_name,
         json_agg(
           json_build_object(
-            'product_id', ti.product_id,
-            'product_name', p.name,
-            'quantity', ti.quantity,
-            'price', ti.price
+            'product_id', ti.produk_id,
+            'product_name', p.nama,
+            'quantity', ti.jumlah,
+            'price', ti.harga_satuan
           )
         ) AS items
-      FROM transactions t
-      LEFT JOIN users u ON t.user_id = u.id
-      LEFT JOIN transaction_items ti ON t.id = ti.transaction_id
-      LEFT JOIN products p ON ti.product_id = p.id
+      FROM pembelian t
+      LEFT JOIN users u ON t.admin_id = u.id
+      LEFT JOIN pembelian_item ti ON t.id = ti.pembelian_id
+      LEFT JOIN produk p ON ti.produk_id = p.id
     `;
 
     const params = [];
     if (role !== "admin") {
-      query += " WHERE t.user_id = $1";
+      query += " WHERE t.admin_id = $1";
       params.push(userId);
     }
 
-    query += " GROUP BY t.id, u.username ORDER BY t.created_at DESC";
+    query += " GROUP BY t.id, u.nama ORDER BY t.created_at DESC";
 
     const result = await pool.query(query, params);
     res.json(result.rows);

@@ -31,3 +31,5 @@ app.use("/api/chatbot", chatbotRoutes);
 
 
 setInterval(jalankanKedaluwarsa, 60 * 1000);
+
+export default app;
